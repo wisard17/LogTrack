@@ -52,6 +52,40 @@ class MatakuliahIntegrationTest(unittest.TestCase):
             conn.execute(text(f'DROP SCHEMA "{self.schema}" CASCADE'))
         self.admin_engine.dispose()
 
+    def test_enrolled_student_reads_all_course_groups_even_without_a_group(self):
+        course = self.client.get('/matakuliah?mahasiswa_id=student-a').json()[0]['id']
+        other_course = self.client.post('/matakuliah', json={'nama': 'MK lain'}).json()['id']
+        for student in ['student-b', 'student-no-group', 'outsider']:
+            with self.engine.begin() as connection:
+                connection.execute(text('INSERT INTO mahasiswa (id, nama, email) VALUES (:id, :id, :email)'),
+                                   {'id': student, 'email': student + '@unsrat.ac.id'})
+        second_group = self.client.post('/grup', json={'nama': 'Kelompok kedua', 'matakuliah_id': course}).json()['id']
+        self.assertEqual(self.client.put(f'/matakuliah/{course}/peserta/student-b', json={'grup_id': second_group}).status_code, 200)
+        self.assertEqual(self.client.put(f'/matakuliah/{course}/peserta/student-no-group', json={'grup_id': None}).status_code, 200)
+        report = self.client.post('/logbook', json={
+            'week_number': 1, 'description': 'Laporan kelompok lain', 'evidence_url': '/uploads/other.pdf',
+            'mahasiswa_id': 'student-b', 'grup_id': second_group, 'matakuliah_id': course,
+        })
+        self.assertEqual(report.status_code, 201, report.text)
+        other_group = self.client.post('/grup', json={'nama': 'Kelompok MK lain', 'matakuliah_id': other_course}).json()['id']
+        self.assertEqual(self.client.put(f'/matakuliah/{other_course}/peserta/outsider', json={'grup_id': other_group}).status_code, 200)
+        self.assertEqual(self.client.post('/logbook', json={
+            'week_number': 1, 'description': 'Laporan MK lain', 'evidence_url': '/uploads/private.pdf',
+            'mahasiswa_id': 'outsider', 'grup_id': other_group, 'matakuliah_id': other_course,
+        }).status_code, 201)
+        for student in ['student-a', 'student-b', 'student-no-group']:
+            response = self.client.get('/logbook', params={'matakuliah_id': course, 'mahasiswa_id': student})
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual({row['description'] for row in response.json()}, {'Laporan lama', 'Laporan kelompok lain'})
+            self.assertTrue(all(row['matakuliah_id'] == course for row in response.json()))
+            self.assertEqual(self.client.get('/logbook', params={'matakuliah_id': other_course, 'mahasiswa_id': student}).json(), [])
+        self.assertEqual(self.client.get('/logbook', params={'matakuliah_id': course, 'mahasiswa_id': 'outsider'}).json(), [])
+        self.assertEqual(len(self.client.get('/logbook', params={'matakuliah_id': course}).json()), 2)
+        with self.engine.begin() as connection:
+            connection.execute(text('DELETE FROM peserta_matakuliah WHERE mahasiswa_id = :student AND matakuliah_id = :mk'),
+                               {'student': 'student-no-group', 'mk': course})
+        self.assertEqual(self.client.get('/logbook', params={'matakuliah_id': course, 'mahasiswa_id': 'student-no-group'}).json(), [])
+
     def test_migration_and_two_independent_courses(self):
         self.assertEqual(self.client.post("/matakuliah", json={"nama": "   "}).status_code, 422)
         courses = self.client.get("/matakuliah?mahasiswa_id=student-a").json()

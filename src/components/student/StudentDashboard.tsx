@@ -327,7 +327,7 @@ export function StudentDashboard({ user, profile, logs, groups, courseName, cour
                       <div className="flex w-full flex-col p-6 sm:w-3/4">
                         <div className="mb-2 flex items-center gap-2">
                           <Badge variant="secondary" className="bg-primary/10 text-primary hover:bg-primary/20">
-                            Minggu {log.weekNumber}
+                            Log ke {log.weekNumber}
                           </Badge>
                           <span className="text-xs text-muted-foreground">
                             {formatDate(log.timestamp, {

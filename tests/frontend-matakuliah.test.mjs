@@ -62,6 +62,26 @@ test('dashboard displays the selected course, group and report', () => {
   }
 });
 
+test('student dashboard shows reports from every group with delete available only for own reports', () => {
+  const html = dashboard({ user: { uid: 'student' }, profile: { name: 'Mahasiswa' },
+    courseId: 'mk1', courseName: 'MK Satu', onChanged: noop,
+    groups: [
+      { id: 'g1', courseId: 'mk1', name: 'Satu', members: ['student'] },
+      { id: 'g2', courseId: 'mk1', name: 'Dua', members: ['other'] },
+    ],
+    logs: [
+      { id: 'l1', courseId: 'mk1', groupId: 'g1', studentId: 'student', weekNumber: 1,
+        description: 'Laporan sendiri', evidenceUrl: '/own.pdf', timestamp: '2026-10-01T00:00:00Z' },
+      { id: 'l2', courseId: 'mk1', groupId: 'g2', studentId: 'other', studentName: 'Teman', weekNumber: 2,
+        description: 'Laporan kelompok lain', evidenceUrl: '/other.pdf', timestamp: '2026-10-02T00:00:00Z' },
+    ],
+  });
+  assert.match(html, /Laporan sendiri/);
+  assert.match(html, /Laporan kelompok lain/);
+  assert.match(html, /Teman.*Kelompok.*Dua/);
+  assert.equal((html.match(/Hapus Log/g) || []).length, 1);
+});
+
 test('API requests carry course and student IDs and share one initial CSRF request', async () => {
   const originalFetch = globalThis.fetch;
   const requests = [];

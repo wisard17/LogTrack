@@ -17,9 +17,10 @@ def list_logbook(matakuliah_id: UUID, mahasiswa_id: str | None = None) -> list[d
                row_to_json(m) AS mahasiswa
         FROM logbook l
         LEFT JOIN mahasiswa m ON m.id = l.mahasiswa_id
-        WHERE l.matakuliah_id = :mk AND (:mahasiswa IS NULL OR l.mahasiswa_id = :mahasiswa
-          OR l.grup_id IN (SELECT grup_id FROM peserta_matakuliah
-                          WHERE mahasiswa_id = :mahasiswa AND matakuliah_id = :mk))
+        WHERE l.matakuliah_id = :mk AND (:mahasiswa IS NULL OR EXISTS (
+            SELECT 1 FROM peserta_matakuliah p
+            WHERE p.mahasiswa_id = :mahasiswa AND p.matakuliah_id = l.matakuliah_id
+        ))
         ORDER BY l.created_at DESC
         """,
         {"mk": str(matakuliah_id), "mahasiswa": mahasiswa_id},

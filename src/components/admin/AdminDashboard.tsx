@@ -390,7 +390,7 @@ export function AdminDashboard({ logs, logsLoading, logsError, groups, allGroups
                       <div className="flex w-full flex-col p-6 sm:w-3/4">
                         <div className="mb-2 flex items-center gap-2">
                           <Badge variant="secondary" className="bg-primary/10 text-primary">
-                            Minggu {log.weekNumber}
+                            Log ke {log.weekNumber}
                           </Badge>
                           <Badge variant="outline" className="border-slate-200 text-slate-500">
                             {studentGroup?.name || 'Tanpa Kelompok'}
