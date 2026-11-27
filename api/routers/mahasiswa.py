@@ -19,7 +19,8 @@ class LoginProfile(BaseModel):
 @router.post("/login", response_model=MahasiswaResponse)
 def login_profile(payload: LoginProfile) -> dict:
     email = str(payload.email).lower()
-    if not (email.endswith("@unsrat.ac.id") or email.endswith(".unsrat.ac.id")):
+    require_unsrat_email = os.getenv("REQUIRE_UNSRAT_EMAIL", "true").strip().lower() != "false"
+    if require_unsrat_email and not (email.endswith("@unsrat.ac.id") or email.endswith(".unsrat.ac.id")):
         raise HTTPException(403, "Gunakan email institusi Unsrat")
     # Preserve managed roles and memberships; retain the configured administrator.
     admin_email = os.getenv("ADMIN_EMAIL", os.getenv("VITE_ADMIN_EMAIL", "")).lower()

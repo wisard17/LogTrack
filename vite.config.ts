@@ -9,6 +9,7 @@ export default defineConfig(({mode}) => {
         plugins: [react(), tailwindcss()],
         define: {
             'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY),
+            'import.meta.env.REQUIRE_UNSRAT_EMAIL': JSON.stringify(env.REQUIRE_UNSRAT_EMAIL ?? 'true'),
         },
         resolve: {
             alias: {

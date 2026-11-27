@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { LayoutDashboard } from 'lucide-react';
 import { loginWithGoogle, getAuthErrorMessage } from '../../firebase';
 import { toast } from 'sonner';
+import { isAllowedEmail, requireUnsratEmail } from '../../authPolicy';
 
 export function LoginForm() {
   const handleLogin = async () => {
@@ -14,11 +15,8 @@ export function LoginForm() {
         return;
       }
       
-      const userEmail = result.user.email;
-      const isUnsrat = userEmail?.endsWith('@unsrat.ac.id') || userEmail?.endsWith('.unsrat.ac.id');
-      
-      if (!isUnsrat) {
-        // Log out is handled by useAuth hook when it detects non-unsrat email
+      if (!isAllowedEmail(result.user.email)) {
+        // useAuth signs out accounts rejected by the email policy.
         return;
       }
       
@@ -40,7 +38,9 @@ export function LoginForm() {
           </div>
           <CardTitle className="text-3xl font-bold tracking-tight">Logbook </CardTitle>
           <CardDescription className="text-balance">
-            Silakan masuk menggunakan email institusi Unsrat untuk mengelola logbook Anda.
+            {requireUnsratEmail
+              ? 'Silakan masuk menggunakan email institusi Unsrat untuk mengelola logbook Anda.'
+              : 'Silakan masuk menggunakan akun Google untuk mengelola logbook Anda.'}
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 pt-4">

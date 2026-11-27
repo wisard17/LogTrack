@@ -4,6 +4,7 @@ import type { UserProfile } from '../types';
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
 import { toast } from 'sonner';
 import { syncUserToPostgres } from '../services/api';
+import { isAllowedEmail } from '../authPolicy';
 
 export function useAuth() {
   const [user, setUser] = useState<FirebaseUser | null>(null);
@@ -24,7 +25,7 @@ export function useAuth() {
       setUser(firebaseUser);
       if (!firebaseUser) { setLoading(false); return; }
       const email = firebaseUser.email || '';
-      if (!email.endsWith('@unsrat.ac.id') && !email.endsWith('.unsrat.ac.id')) {
+      if (!isAllowedEmail(email)) {
         setUser(null);
         try { await logout(); } finally {
           toast.error('Akses ditolak. Gunakan email institusi Unsrat');

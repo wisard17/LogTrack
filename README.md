@@ -89,6 +89,20 @@ skema pengujiannya. Jangan arahkan variabel pengujian ke database produksi.
 
 ## Penyimpanan data dan login
 
+Atur `REQUIRE_UNSRAT_EMAIL` di `.env` root untuk memilih akses login:
+
+```dotenv
+# true = hanya email @unsrat.ac.id atau subdomainnya
+# false = semua akun Google boleh masuk
+REQUIRE_UNSRAT_EMAIL=true
+```
+
+Jika tidak diisi, email Unsrat tetap wajib. Frontend dan backend menggunakan
+opsi yang sama. Jika backend memakai environment terpisah (misalnya `api/.env`),
+samakan nilainya. Setelah mengubah opsi, restart Vite dan backend; untuk produksi,
+build ulang frontend dan restart backend. Login tetap melalui Google dan role
+administrator tetap mengikuti `ADMIN_EMAIL`/role yang tersimpan.
+
 Firebase hanya digunakan untuk Google Authentication (login, sesi, dan logout).
 Aplikasi tidak menginisialisasi atau mengakses Firestore maupun Firebase Storage.
 Profil, role, MK, kelompok, keanggotaan, dan logbook menggunakan PostgreSQL.
